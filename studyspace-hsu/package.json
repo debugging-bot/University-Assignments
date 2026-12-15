@@ -1,0 +1,24 @@
+{
+  "name": "studyspace-hsu",
+  "version": "1.0.0",
+  "description": "인터랙티브 평면도 기반 스터디룸 예약 웹 서비스 (Node.js, Express, SQLite, Vanilla JS)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "study-room",
+    "reservation",
+    "express",
+    "sqlite"
+  ],
+  "author": "이승직",
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

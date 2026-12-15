@@ -1,0 +1,115 @@
+/* ============================================================
+   예약 패널 (오른쪽 슬라이드 / 모바일 하단 시트) + 드래그 타임라인
+   ============================================================ */
+.backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(8, 12, 26, 0.35); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.backdrop.open { opacity: 1; pointer-events: auto; }
+
+.booking-panel {
+  position: fixed; z-index: 80; top: 12px; right: 12px; bottom: 12px; width: min(440px, calc(100vw - 24px));
+  display: flex; flex-direction: column; background: var(--glass-strong);
+  transform: translateX(calc(100% + 24px)); transition: transform 0.45s var(--ease);
+}
+.booking-panel.open { transform: none; }
+.sheet-handle { display: none; }
+.bp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 20px 14px; border-bottom: 1px solid var(--line); }
+.bp-floor { font-size: 0.78rem; font-weight: 700; color: var(--accent); letter-spacing: 0.08em; }
+.bp-head h3 { font-size: 1.4rem; letter-spacing: -0.02em; margin: 2px 0 8px; }
+.bp-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font-size: 0.76rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.tag.free { background: var(--free-soft); color: var(--free); }
+.tag.soon { background: var(--soon-soft); color: var(--soon); }
+.tag.busy { background: var(--busy-soft); color: var(--busy); }
+
+.bp-body { flex: 1; overflow-y: auto; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.bp-label { font-size: 0.86rem; font-weight: 700; margin-bottom: 8px; }
+.date-chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.date-chip {
+  min-width: 0; padding: 8px 0; border-radius: 14px; border: 1px solid var(--line); background: var(--input);
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: all 0.2s var(--ease);
+}
+.date-chip small { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+.date-chip b { font-size: 1.05rem; }
+.date-chip.sun small { color: var(--busy); }
+.date-chip.sat small { color: #3b82f6; }
+.date-chip.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(99, 102, 241, 0.35); }
+.date-chip.active small { color: rgba(255, 255, 255, 0.85); }
+
+/* 타임라인 */
+.timeline {
+  position: relative; display: grid; grid-template-columns: 52px 1fr; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--input); overflow: hidden; touch-action: pan-y; user-select: none; padding: 10px 0;
+}
+.tl-time { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-align: right; padding: 0 8px; height: 26px; line-height: 0; transform: translateY(0); }
+.tl-time.hour { color: var(--text); }
+.tl-slot { height: 26px; border-top: 1px dashed var(--line); position: relative; cursor: pointer; transition: background 0.15s; }
+.tl-slot.hour { border-top: 1px solid var(--line); }
+.tl-slot:hover { background: var(--accent-soft); }
+.tl-slot.past { background: repeating-linear-gradient(45deg, transparent 0 6px, rgba(128, 128, 128, 0.08) 6px 12px); cursor: not-allowed; }
+.tl-slot.booked {
+  background: repeating-linear-gradient(-45deg, var(--busy-soft) 0 7px, transparent 7px 14px);
+  cursor: not-allowed;
+}
+.tl-slot.mine { background: repeating-linear-gradient(-45deg, var(--soon-soft) 0 7px, transparent 7px 14px); }
+.tl-slot .tl-tag { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 0.72rem; font-weight: 700; color: var(--busy); }
+.tl-slot.mine .tl-tag { color: var(--soon); }
+.tl-sel {
+  position: absolute; left: 56px; right: 4px; border-radius: 10px; pointer-events: none;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(6, 182, 212, 0.9)); color: #fff;
+  box-shadow: 0 10px 24px rgba(99, 102, 241, 0.4); display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.86rem; transition: top 0.12s var(--ease), height 0.12s var(--ease), opacity 0.2s;
+}
+.tl-sel.hidden-sel { opacity: 0; }
+.tl-sel.shake { animation: shake 0.4s; background: linear-gradient(135deg, var(--busy), #f97316); }
+.tl-now { position: absolute; left: 52px; right: 0; height: 2px; background: var(--busy); pointer-events: none; }
+.tl-now::before { content: ''; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--busy); }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); } 40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); } 80% { transform: translateX(3px); }
+}
+.tl-warning { min-height: 1.2em; margin-top: 6px; font-size: 0.82rem; font-weight: 600; color: var(--busy); }
+
+.bp-summary {
+  padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-weight: 700; text-align: center;
+  transition: transform 0.2s var(--ease);
+}
+.bp-summary.bump { animation: bump 0.3s var(--ease); }
+@keyframes bump { 50% { transform: scale(1.03); } }
+
+.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--input); overflow: hidden; }
+.stepper button { border: 0; background: none; width: 40px; height: 42px; font-size: 1.2rem; cursor: pointer; color: var(--accent); font-weight: 700; }
+.stepper input { border: 0; text-align: center; background: none; box-shadow: none !important; padding: 0; height: 42px; }
+
+/* 예약 완료 */
+#bp-done-view { align-items: center; text-align: center; justify-content: center; }
+.done-anim svg { width: 110px; height: 110px; }
+.done-anim circle { fill: none; stroke: var(--free); stroke-width: 6; stroke-dasharray: 330; stroke-dashoffset: 330; animation: draw 0.7s var(--ease) forwards; }
+.done-anim path { fill: none; stroke: var(--free); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 80; stroke-dashoffset: 80; animation: draw 0.4s 0.55s var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.done-title { font-size: 1.35rem; animation: rise 0.5s 0.6s var(--ease) both; }
+.ticket {
+  width: 100%; border-radius: 16px; padding: 16px 18px; text-align: left; position: relative;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; animation: rise 0.5s 0.75s var(--ease) both;
+  box-shadow: 0 14px 34px rgba(99, 102, 241, 0.35);
+}
+.ticket .t-no { font-size: 0.76rem; opacity: 0.85; letter-spacing: 0.1em; }
+.ticket .t-room { font-size: 1.3rem; font-weight: 800; margin: 4px 0 10px; }
+.ticket .t-row { display: flex; justify-content: space-between; font-size: 0.9rem; padding: 4px 0; border-top: 1px dashed rgba(255, 255, 255, 0.35); }
+.done-actions { display: flex; gap: 8px; width: 100%; animation: rise 0.5s 0.9s var(--ease) both; }
+.done-actions .btn { flex: 1; }
+
+/* 축하 조각 */
+.confetti { position: fixed; z-index: 95; width: 9px; height: 14px; border-radius: 3px; pointer-events: none; animation: confetti 1.4s ease-out forwards; }
+@keyframes confetti {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+}
+
+/* 모바일: 하단 시트 */
+@media (max-width: 720px) {
+  .booking-panel {
+    top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: 88vh; border-radius: 24px 24px 0 0;
+    transform: translateY(105%);
+  }
+  .sheet-handle { display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 10px auto 0; }
+}
